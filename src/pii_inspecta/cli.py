@@ -58,6 +58,35 @@ def main() -> None:
     multiple=True,
     help="Only scan files of these languages (can be repeated)",
 )
+@click.option(
+    "--ai-remediate",
+    is_flag=True,
+    default=False,
+    help="Enable AI-powered remediation for each finding",
+)
+@click.option(
+    "--ai-analyze",
+    is_flag=True,
+    default=False,
+    help="Enable AI-powered overall posture analysis",
+)
+@click.option(
+    "--ai-filter",
+    is_flag=True,
+    default=False,
+    help="Enable AI-powered false positive filtering",
+)
+@click.option(
+    "--ai-provider",
+    type=click.Choice(["ollama", "openai", "bedrock"], case_sensitive=False),
+    default="ollama",
+    help="AI provider (default: ollama — free, local)",
+)
+@click.option(
+    "--ai-model",
+    default=None,
+    help="AI model ID (auto-detected if not set)",
+)
 def scan(
     path: str,
     severity: str,
@@ -65,6 +94,11 @@ def scan(
     output_file: str | None,
     exclude: tuple[str, ...],
     language: tuple[str, ...],
+    ai_remediate: bool,
+    ai_analyze: bool,
+    ai_filter: bool,
+    ai_provider: str,
+    ai_model: str | None,
 ) -> None:
     """Scan a directory or file for PII data leakage."""
     config = ScanConfig(
@@ -79,11 +113,72 @@ def scan(
     scanner = Scanner(config=config)
     result = scanner.scan()
 
+    # AI processing (optional)
+    ai_results: dict = {}
+    ai_enabled = ai_remediate or ai_analyze or ai_filter
+
+    if ai_enabled and result.findings:
+        from pii_inspecta.ai_analyzer import AIConfig, AIProvider
+
+        ai_config = AIConfig(
+            provider=AIProvider(ai_provider),
+            model_id=ai_model,
+        )
+
+        # Convert findings to dicts for AI processing
+        from pii_inspecta.formatters import _finding_to_dict
+
+        findings_dicts = [_finding_to_dict(f) for f in result.findings]
+
+        # Add extra fields the AI prompts need
+        for fd, finding in zip(findings_dicts, result.findings):
+            fd["file_path"] = str(finding.file_path)
+            fd["line_number"] = finding.line_number
+            fd["line_content"] = finding.line_content
+
+        # AI False Positive Filtering
+        if ai_filter:
+            from pii_inspecta.ai_analyzer import filter_findings
+
+            console.print("\n[cyan]Running AI false positive filter...[/cyan]")
+            true_positives, false_positives = filter_findings(findings_dicts, ai_config)
+            ai_results["filter"] = {
+                "true_positives": len(true_positives),
+                "false_positives": len(false_positives),
+                "filtered_out": false_positives,
+            }
+            findings_dicts = true_positives
+            console.print(
+                f"  [green]Filtered:[/green] {len(false_positives)} false positives removed, "
+                f"{len(true_positives)} true findings remain"
+            )
+
+        # AI Remediation
+        if ai_remediate:
+            from pii_inspecta.ai_analyzer import enrich_findings_with_remediation
+
+            console.print("[cyan]Generating AI remediation...[/cyan]")
+            findings_dicts = enrich_findings_with_remediation(findings_dicts, ai_config)
+            ai_results["remediations"] = findings_dicts
+
+        # AI Posture Analysis
+        if ai_analyze:
+            from pii_inspecta.ai_analyzer import generate_posture_analysis
+
+            console.print("[cyan]Generating AI posture analysis...[/cyan]")
+            posture = generate_posture_analysis(
+                target_path=path,
+                files_scanned=result.files_scanned,
+                findings=findings_dicts,
+                config=ai_config,
+            )
+            ai_results["posture_analysis"] = posture
+
     # Format output
     if output_format == "terminal":
-        format_terminal(result, console)
+        format_terminal(result, console, ai_results=ai_results if ai_enabled else None)
     elif output_format == "json":
-        output = format_json(result)
+        output = format_json(result, ai_results=ai_results if ai_enabled else None)
         if output_file:
             Path(output_file).write_text(output)
             console.print(f"[green]Results written to {output_file}[/green]")
@@ -96,6 +191,12 @@ def scan(
             console.print(f"[green]SARIF results written to {output_file}[/green]")
         else:
             click.echo(output)
+
+        # Write posture analysis separately if available
+        if ai_results.get("posture_analysis") and output_file:
+            posture_file = output_file.replace(".sarif", "_posture.md")
+            Path(posture_file).write_text(ai_results["posture_analysis"])
+            console.print(f"[green]AI posture analysis written to {posture_file}[/green]")
 
     # Exit with non-zero if findings above threshold
     if result.critical_count > 0 or result.high_count > 0:

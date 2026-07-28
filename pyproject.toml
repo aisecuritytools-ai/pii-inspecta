@@ -28,9 +28,13 @@ dependencies = [
     "click>=8.1.0",
     "rich>=13.0.0",
     "pyyaml>=6.0",
+    "requests>=2.28.0",
 ]
 
 [project.optional-dependencies]
+ai = [
+    "boto3>=1.28.0",
+]
 dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
@@ -55,6 +59,9 @@ line-length = 120
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/pii_inspecta/ai_analyzer.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

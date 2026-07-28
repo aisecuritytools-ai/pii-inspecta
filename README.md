@@ -13,6 +13,10 @@ PII leakage is one of the most common privacy violations in software. Developers
 - Pattern-based detection of PII leakage across multiple languages
 - Supports Java, Kotlin, Python, TypeScript, and JavaScript
 - Detects PII in logging statements, API responses, error handlers, and debug output
+- AI-powered remediation with context-specific fix recommendations
+- AI-powered false positive filtering to reduce noise
+- AI-powered posture analysis with executive risk summary
+- Multi-provider AI: Ollama (free/local), OpenAI, Amazon Bedrock
 - Configurable severity levels and custom rules
 - Multiple output formats: terminal, JSON, SARIF
 - CI/CD integration via GitHub Actions
@@ -32,6 +36,19 @@ pii-inspecta scan ./src --severity high
 
 # Output as SARIF for GitHub Code Scanning
 pii-inspecta scan ./src --format sarif --output results.sarif
+
+# With AI remediation (requires Ollama running locally — free)
+pii-inspecta scan ./src --ai-remediate --ai-provider ollama
+
+# With AI false positive filtering + posture analysis
+pii-inspecta scan ./src --ai-filter --ai-analyze --ai-provider ollama
+
+# With OpenAI
+export OPENAI_API_KEY="sk-..."
+pii-inspecta scan ./src --ai-remediate --ai-analyze --ai-provider openai
+
+# With Amazon Bedrock
+pii-inspecta scan ./src --ai-remediate --ai-analyze --ai-provider bedrock
 ```
 
 ## Installation
@@ -48,6 +65,9 @@ pip install pii-inspecta
 git clone https://github.com/aisecuritytools-ai/pii-inspecta.git
 cd pii-inspecta
 pip install -e ".[dev]"
+
+# For AWS Bedrock support:
+pip install -e ".[ai]"
 ```
 
 ### Docker
@@ -114,6 +134,52 @@ jobs:
         with:
           sarif_file: results.sarif
 ```
+
+## AI-Powered Analysis
+
+PII-Inspecta includes optional AI capabilities that enhance detection quality and provide actionable guidance. AI features require no code changes — just add flags to your scan command.
+
+### AI Providers
+
+| Provider | Model | Cost | Setup |
+|----------|-------|------|-------|
+| **Ollama** | llama3.1 | Free | `brew install ollama && ollama pull llama3.1` |
+| **OpenAI** | gpt-4o | ~$0.01/scan | `export OPENAI_API_KEY="sk-..."` |
+| **Bedrock** | Claude Sonnet 4 | ~$0.01/scan | AWS credentials configured |
+
+### AI Features
+
+| Feature | Flag | What It Does |
+|---------|------|--------------|
+| **Remediation** | `--ai-remediate` | Generates context-specific code fixes for each finding |
+| **False Positive Filter** | `--ai-filter` | LLM evaluates surrounding code to remove false positives |
+| **Posture Analysis** | `--ai-analyze` | Executive summary with risk grade and prioritized action plan |
+
+### Example: Full AI Scan
+
+```bash
+# Free, local AI (Ollama)
+brew install ollama && ollama pull llama3.1
+pii-inspecta scan ./src --ai-remediate --ai-filter --ai-analyze --ai-provider ollama
+
+# OpenAI
+export OPENAI_API_KEY="sk-..."
+pii-inspecta scan ./src --ai-remediate --ai-filter --ai-analyze --ai-provider openai
+
+# Amazon Bedrock
+pii-inspecta scan ./src --ai-remediate --ai-filter --ai-analyze --ai-provider bedrock --ai-model us.anthropic.claude-sonnet-4-20250514-v1:0
+```
+
+### How AI Filtering Works
+
+The false positive filter reads 3 lines above and below each finding, then asks the LLM:
+- Is this test data / mock / fixture?
+- Is this a schema definition, not runtime code?
+- Is this redaction logic (the fix, not the problem)?
+
+Findings classified as false positives with >70% confidence are removed from results.
+
+---
 
 ## What Does It Detect?
 

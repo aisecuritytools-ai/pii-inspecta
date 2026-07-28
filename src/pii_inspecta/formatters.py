@@ -6,12 +6,18 @@ import json
 from typing import Any
 
 from rich.console import Console
+from rich.markdown import Markdown
+from rich.panel import Panel
 from rich.table import Table
 
 from pii_inspecta.models import Finding, ScanResult, Severity
 
 
-def format_terminal(result: ScanResult, console: Console | None = None) -> None:
+def format_terminal(
+    result: ScanResult,
+    console: Console | None = None,
+    ai_results: dict[str, Any] | None = None,
+) -> None:
     """Format scan results for terminal output using Rich."""
     if console is None:
         console = Console()
@@ -34,6 +40,19 @@ def format_terminal(result: ScanResult, console: Console | None = None) -> None:
     console.print(table)
     console.print()
 
+    # AI filter summary
+    if ai_results and "filter" in ai_results:
+        f_info = ai_results["filter"]
+        console.print(
+            Panel(
+                f"[green]True Positives:[/green] {f_info['true_positives']}  |  "
+                f"[dim]False Positives Removed:[/dim] {f_info['false_positives']}",
+                title="AI False Positive Filter",
+                border_style="cyan",
+            )
+        )
+        console.print()
+
     # Detailed findings
     for finding in sorted(result.findings, key=lambda f: f.severity.rank, reverse=True):
         severity_color = _severity_color(finding.severity)
@@ -47,14 +66,40 @@ def format_terminal(result: ScanResult, console: Console | None = None) -> None:
             console.print(f"    [italic]Fix: {finding.suggestion}[/italic]")
         console.print()
 
-    console.print(f"Files scanned: {result.files_scanned}")
+    # AI Remediation output
+    if ai_results and "remediations" in ai_results:
+        console.print("\n")
+        console.print(Panel("[bold]AI-Powered Remediation[/bold]", border_style="magenta"))
+        for entry in ai_results["remediations"]:
+            ai_fix = entry.get("ai_remediation", "")
+            if ai_fix and not ai_fix.startswith("[AI analysis unavailable"):
+                header = f"[bold]{entry.get('rule_id', '?')}[/bold] — {entry.get('file', '?')}:{entry.get('line', '?')}"
+                console.print(f"\n  {header}")
+                console.print(Panel(Markdown(ai_fix), border_style="dim", padding=(0, 2)))
+
+    # AI Posture Analysis output
+    if ai_results and "posture_analysis" in ai_results:
+        console.print("\n")
+        console.print(
+            Panel(
+                Markdown(ai_results["posture_analysis"]),
+                title="AI Security Posture Analysis",
+                border_style="green",
+                padding=(1, 2),
+            )
+        )
+
+    console.print(f"\nFiles scanned: {result.files_scanned}")
     console.print(f"Total findings: {result.total_findings}\n")
 
     if result.errors:
         console.print(f"[yellow]Errors: {len(result.errors)}[/yellow]")
 
 
-def format_json(result: ScanResult) -> str:
+def format_json(
+    result: ScanResult,
+    ai_results: dict[str, Any] | None = None,
+) -> str:
     """Format scan results as JSON."""
     output: dict[str, Any] = {
         "summary": {
@@ -68,6 +113,30 @@ def format_json(result: ScanResult) -> str:
         "findings": [_finding_to_dict(f) for f in result.findings],
         "errors": result.errors,
     }
+
+    # Include AI results if available
+    if ai_results:
+        ai_section: dict[str, Any] = {}
+        if "filter" in ai_results:
+            ai_section["false_positive_filter"] = {
+                "true_positives": ai_results["filter"]["true_positives"],
+                "false_positives": ai_results["filter"]["false_positives"],
+                "filtered_findings": ai_results["filter"].get("filtered_out", []),
+            }
+        if "remediations" in ai_results:
+            ai_section["remediations"] = [
+                {
+                    "rule_id": e.get("rule_id"),
+                    "file": e.get("file"),
+                    "line": e.get("line"),
+                    "ai_remediation": e.get("ai_remediation", ""),
+                }
+                for e in ai_results["remediations"]
+            ]
+        if "posture_analysis" in ai_results:
+            ai_section["posture_analysis"] = ai_results["posture_analysis"]
+        output["ai_analysis"] = ai_section
+
     return json.dumps(output, indent=2, default=str)
 
 
