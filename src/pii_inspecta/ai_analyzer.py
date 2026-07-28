@@ -80,7 +80,8 @@ def _call_ollama(config: AIConfig, prompt: str) -> str:
         timeout=120,
     )
     response.raise_for_status()
-    return response.json().get("response", "")
+    result: str = response.json().get("response", "")
+    return result
 
 
 def _call_openai(config: AIConfig, prompt: str) -> str:
@@ -111,12 +112,13 @@ def _call_openai(config: AIConfig, prompt: str) -> str:
         timeout=120,
     )
     response.raise_for_status()
-    return response.json()["choices"][0]["message"]["content"]
+    result: str = response.json()["choices"][0]["message"]["content"]
+    return result
 
 
 def _call_bedrock(config: AIConfig, prompt: str) -> str:
     """Call Amazon Bedrock Converse API."""
-    import boto3
+    import boto3  # type: ignore[import-not-found]
 
     client = boto3.client("bedrock-runtime", region_name=config.aws_region)
     response = client.converse(
@@ -125,7 +127,8 @@ def _call_bedrock(config: AIConfig, prompt: str) -> str:
         system=[{"text": "You are a privacy and security expert specializing in PII data protection."}],
         inferenceConfig={"temperature": config.temperature, "maxTokens": 2048},
     )
-    return response["output"]["message"]["content"][0]["text"]
+    result: str = response["output"]["message"]["content"][0]["text"]
+    return result
 
 
 # ─── AI Remediation ────────────────────────────────────────────────────────────

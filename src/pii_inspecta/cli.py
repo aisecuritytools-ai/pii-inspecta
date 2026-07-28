@@ -114,7 +114,7 @@ def scan(
     result = scanner.scan()
 
     # AI processing (optional)
-    ai_results: dict = {}
+    ai_results: dict[str, object] = {}
     ai_enabled = ai_remediate or ai_analyze or ai_filter
 
     if ai_enabled and result.findings:
