@@ -1,0 +1,23 @@
+# PII-Inspecta configuration
+# Place this file in your project root to customize scanning behavior
+
+severity_threshold: low
+
+exclude_paths:
+  - "tests/"
+  - "node_modules/"
+  - "vendor/"
+  - ".venv/"
+  - "dist/"
+  - "build/"
+
+# Restrict scanning to specific languages (empty = all supported)
+languages: []
+
+# Custom PII patterns (in addition to built-in rules)
+custom_pii_patterns: []
+#  - name: "booking_reference"
+#    pattern: "booking[_-]?ref(erence)?"
+#    severity: high
+#    category: generic_pii
+#    context: logging
