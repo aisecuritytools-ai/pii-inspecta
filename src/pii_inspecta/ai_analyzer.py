@@ -118,7 +118,7 @@ def _call_openai(config: AIConfig, prompt: str) -> str:
 
 def _call_bedrock(config: AIConfig, prompt: str) -> str:
     """Call Amazon Bedrock Converse API."""
-    import boto3  # type: ignore[import-not-found]
+    import boto3
 
     client = boto3.client("bedrock-runtime", region_name=config.aws_region)
     response = client.converse(
