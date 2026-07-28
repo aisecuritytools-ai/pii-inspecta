@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, Optional, Set
 
 from pii_inspecta.models import ScanConfig, ScanResult
 from pii_inspecta.rules import RuleRegistry, get_default_registry
 
 # Language detection by file extension
-EXTENSION_MAP: Dict[str, str] = {
+EXTENSION_MAP: dict[str, str] = {
     ".java": "java",
     ".kt": "kotlin",
     ".kts": "kotlin",
@@ -27,7 +26,7 @@ EXTENSION_MAP: Dict[str, str] = {
 }
 
 # Default directories to skip
-DEFAULT_EXCLUDES: Set[str] = {
+DEFAULT_EXCLUDES: set[str] = {
     "node_modules",
     ".git",
     "__pycache__",
@@ -52,8 +51,8 @@ class Scanner:
 
     def __init__(
         self,
-        config: Optional[ScanConfig] = None,
-        registry: Optional[RuleRegistry] = None,
+        config: ScanConfig | None = None,
+        registry: RuleRegistry | None = None,
     ) -> None:
         self.config = config or ScanConfig()
         self.registry = registry or get_default_registry()
@@ -116,6 +115,6 @@ class Scanner:
                 if finding and finding.severity >= self.config.severity_threshold:
                     result.findings.append(finding)
 
-    def _detect_language(self, file_path: Path) -> Optional[str]:
+    def _detect_language(self, file_path: Path) -> str | None:
         """Detect the programming language from file extension."""
         return EXTENSION_MAP.get(file_path.suffix.lower())

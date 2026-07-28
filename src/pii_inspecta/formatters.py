@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from rich.console import Console
 from rich.table import Table
@@ -11,7 +11,7 @@ from rich.table import Table
 from pii_inspecta.models import Finding, ScanResult, Severity
 
 
-def format_terminal(result: ScanResult, console: Optional[Console] = None) -> None:
+def format_terminal(result: ScanResult, console: Console | None = None) -> None:
     """Format scan results for terminal output using Rich."""
     if console is None:
         console = Console()
@@ -56,7 +56,7 @@ def format_terminal(result: ScanResult, console: Optional[Console] = None) -> No
 
 def format_json(result: ScanResult) -> str:
     """Format scan results as JSON."""
-    output: Dict[str, Any] = {
+    output: dict[str, Any] = {
         "summary": {
             "files_scanned": result.files_scanned,
             "total_findings": result.total_findings,
@@ -73,7 +73,7 @@ def format_json(result: ScanResult) -> str:
 
 def format_sarif(result: ScanResult) -> str:
     """Format scan results as SARIF (Static Analysis Results Interchange Format)."""
-    sarif: Dict[str, Any] = {
+    sarif: dict[str, Any] = {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "version": "2.1.0",
         "runs": [
@@ -103,7 +103,7 @@ def _severity_color(severity: Severity) -> str:
     }[severity]
 
 
-def _finding_to_dict(finding: Finding) -> Dict[str, Any]:
+def _finding_to_dict(finding: Finding) -> dict[str, Any]:
     """Convert a finding to a dictionary."""
     return {
         "file": str(finding.file_path),
@@ -130,9 +130,9 @@ def _severity_to_sarif(severity: Severity) -> str:
     }[severity]
 
 
-def _build_sarif_rules(findings: List[Finding]) -> List[Dict[str, Any]]:
+def _build_sarif_rules(findings: list[Finding]) -> list[dict[str, Any]]:
     """Build SARIF rule descriptors from findings."""
-    seen: Dict[str, Dict[str, Any]] = {}
+    seen: dict[str, dict[str, Any]] = {}
     for f in findings:
         if f.rule_id not in seen:
             seen[f.rule_id] = {
@@ -144,7 +144,7 @@ def _build_sarif_rules(findings: List[Finding]) -> List[Dict[str, Any]]:
     return list(seen.values())
 
 
-def _finding_to_sarif_result(finding: Finding) -> Dict[str, Any]:
+def _finding_to_sarif_result(finding: Finding) -> dict[str, Any]:
     """Convert a finding to a SARIF result."""
     return {
         "ruleId": finding.rule_id,

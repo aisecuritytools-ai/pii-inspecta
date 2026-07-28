@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Optional, Pattern
+from re import Pattern
 
 from pii_inspecta.models import (
     Finding,
@@ -26,10 +25,10 @@ class Rule:
     pii_category: PIICategory
     leakage_context: LeakageContext
     pattern: Pattern[str]
-    languages: List[str] = field(default_factory=list)
+    languages: list[str] = field(default_factory=list)
     suggestion: str = ""
 
-    def match(self, line: str, file_path: Path, line_number: int) -> Optional[Finding]:
+    def match(self, line: str, file_path: Path, line_number: int) -> Finding | None:
         """Check if this rule matches a line of code."""
         m = self.pattern.search(line)
         if m:
@@ -53,13 +52,13 @@ class RuleRegistry:
     """Registry holding all detection rules."""
 
     def __init__(self) -> None:
-        self._rules: List[Rule] = []
+        self._rules: list[Rule] = []
 
     def register(self, rule: Rule) -> None:
         """Register a rule."""
         self._rules.append(rule)
 
-    def get_rules(self, language: Optional[str] = None) -> List[Rule]:
+    def get_rules(self, language: str | None = None) -> list[Rule]:
         """Get all rules, optionally filtered by language."""
         if language is None:
             return list(self._rules)

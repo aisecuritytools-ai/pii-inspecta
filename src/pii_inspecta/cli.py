@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional, Tuple
 
 import click
 from rich.console import Console
@@ -63,9 +62,9 @@ def scan(
     path: str,
     severity: str,
     output_format: str,
-    output_file: Optional[str],
-    exclude: Tuple[str, ...],
-    language: Tuple[str, ...],
+    output_file: str | None,
+    exclude: tuple[str, ...],
+    language: tuple[str, ...],
 ) -> None:
     """Scan a directory or file for PII data leakage."""
     config = ScanConfig(

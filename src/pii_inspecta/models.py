@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Dict, List, Optional
 
 
 class Severity(Enum):
@@ -27,16 +26,16 @@ class Severity(Enum):
         }
         return ranks[self]
 
-    def __ge__(self, other: "Severity") -> bool:
+    def __ge__(self, other: Severity) -> bool:
         return self.rank >= other.rank
 
-    def __gt__(self, other: "Severity") -> bool:
+    def __gt__(self, other: Severity) -> bool:
         return self.rank > other.rank
 
-    def __le__(self, other: "Severity") -> bool:
+    def __le__(self, other: Severity) -> bool:
         return self.rank <= other.rank
 
-    def __lt__(self, other: "Severity") -> bool:
+    def __lt__(self, other: Severity) -> bool:
         return self.rank < other.rank
 
 
@@ -96,9 +95,9 @@ class Finding:
 class ScanResult:
     """Aggregated results of a scan."""
 
-    findings: List[Finding] = field(default_factory=list)
+    findings: list[Finding] = field(default_factory=list)
     files_scanned: int = 0
-    errors: List[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
 
     @property
     def total_findings(self) -> int:
@@ -120,7 +119,7 @@ class ScanResult:
     def low_count(self) -> int:
         return sum(1 for f in self.findings if f.severity == Severity.LOW)
 
-    def filter_by_severity(self, min_severity: Severity) -> List[Finding]:
+    def filter_by_severity(self, min_severity: Severity) -> list[Finding]:
         """Return findings at or above the given severity."""
         return [f for f in self.findings if f.severity >= min_severity]
 
@@ -131,8 +130,8 @@ class ScanConfig:
 
     target_path: Path = field(default_factory=lambda: Path("."))
     severity_threshold: Severity = Severity.LOW
-    exclude_paths: List[str] = field(default_factory=list)
-    include_languages: List[str] = field(default_factory=list)
-    custom_patterns: List[Dict[str, str]] = field(default_factory=list)
+    exclude_paths: list[str] = field(default_factory=list)
+    include_languages: list[str] = field(default_factory=list)
+    custom_patterns: list[dict[str, str]] = field(default_factory=list)
     output_format: str = "terminal"
-    output_file: Optional[str] = None
+    output_file: str | None = None
